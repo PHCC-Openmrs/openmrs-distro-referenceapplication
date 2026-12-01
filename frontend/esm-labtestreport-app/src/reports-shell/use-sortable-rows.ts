@@ -8,17 +8,25 @@ export type SortAccessors<T> = Record<string, (row: T) => string | number | null
  * Generic click-to-sort helper for flat report tables. Pass one accessor per sortable column;
  * clicking the same column again flips direction, clicking a different column starts descending
  * (most report tables are ranked "biggest/most urgent first" by default).
+ *
+ * Pass `keepIncomingOrder` (e.g. while a search is active and the rows arrive ranked by
+ * relevance) to leave the rows in the order given until the user clicks a column header; the
+ * default sort is then not applied and no column shows as sorted.
  */
 export function useSortableRows<T>(
   rows: Array<T>,
   accessors: SortAccessors<T>,
   defaultSortKey: string | null = null,
   defaultDirection: SortDirection = 'desc',
+  keepIncomingOrder = false,
 ) {
-  const [sortKey, setSortKey] = useState<string | null>(defaultSortKey);
+  const [chosenSortKey, setSortKey] = useState<string | null>(defaultSortKey);
   const [direction, setDirection] = useState<SortDirection>(defaultDirection);
+  const [userHasSorted, setUserHasSorted] = useState(false);
+  const sortKey = keepIncomingOrder && !userHasSorted ? null : chosenSortKey;
 
   function toggleSort(key: string) {
+    setUserHasSorted(true);
     if (sortKey === key) {
       setDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
