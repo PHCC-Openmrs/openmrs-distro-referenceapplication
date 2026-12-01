@@ -22,7 +22,6 @@ export interface NcdPatientCardRow {
   bp: string | null;
   glucose: number | null;
   medication: string | null;
-  nextFollow: string | null;
 }
 
 export function useNcdPatientCardReport(startDate?: string, endDate?: string, locationUuid?: string) {

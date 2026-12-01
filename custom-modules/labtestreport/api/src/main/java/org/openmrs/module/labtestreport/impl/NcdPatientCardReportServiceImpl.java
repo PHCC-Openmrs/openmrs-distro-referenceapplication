@@ -42,7 +42,6 @@ public class NcdPatientCardReportServiceImpl extends BaseOpenmrsService implemen
 			row.setBp((String) r[17]);
 			row.setGlucose(toDouble(r[18]));
 			row.setMedication((String) r[19]);
-			row.setNextFollow((Date) r[20]);
 			rows.add(row);
 		}
 		return rows;

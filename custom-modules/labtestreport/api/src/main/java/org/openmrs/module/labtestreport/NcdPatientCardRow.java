@@ -48,8 +48,6 @@ public class NcdPatientCardRow {
 
 	private String medication;
 
-	private Date nextFollow;
-
 	public Integer getPatientId() {
 		return patientId;
 	}
@@ -208,13 +206,5 @@ public class NcdPatientCardRow {
 
 	public void setMedication(String medication) {
 		this.medication = medication;
-	}
-
-	public Date getNextFollow() {
-		return nextFollow;
-	}
-
-	public void setNextFollow(Date nextFollow) {
-		this.nextFollow = nextFollow;
 	}
 }
