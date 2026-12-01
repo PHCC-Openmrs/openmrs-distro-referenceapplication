@@ -116,7 +116,6 @@ export default function NcdPatientCardReport() {
         t('bp', 'Blood Pressure'),
         t('glucose', 'Blood Glucose'),
         t('medication', 'Medications Dispensed'),
-        t('nextFollow', 'Next Follow Up Date'),
       ],
       rows: searchedRows.map((row) => [
         row.givenName,
@@ -136,7 +135,6 @@ export default function NcdPatientCardReport() {
         row.bp ?? '',
         row.glucose ?? '',
         row.medication ?? '',
-        row.nextFollow ?? '',
       ]),
     }),
     [t, searchedRows],
@@ -300,7 +298,6 @@ export default function NcdPatientCardReport() {
                     onSort={toggleSort}
                   />
                   <th className="left">{t('medication', 'Medications Dispensed')}</th>
-                  <th>{t('nextFollow', 'Next Follow Up Date')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -327,7 +324,6 @@ export default function NcdPatientCardReport() {
                     <td>{row.bp || '--'}</td>
                     <td>{row.glucose ?? '--'}</td>
                     <td className="left">{row.medication || '--'}</td>
-                    <td>{row.nextFollow || '--'}</td>
                   </tr>
                 ))}
                 {sortedRows.length === 0 && (

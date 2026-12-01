@@ -36,8 +36,7 @@ SELECT
   followDateObs.value_datetime  AS followDate,
   bpObs.value_text              AS bp,
   glucoseObs.value_numeric      AS glucose,
-  medicationObs.value_text      AS medication,
-  nextFollowObs.value_datetime  AS nextFollow
+  medicationObs.value_text      AS medication
 FROM encounter e
 JOIN form f ON f.form_id = e.form_id AND f.uuid = '07c0ec98-4986-48c7-b2c9-d99a456b2160'
 JOIN person p ON p.person_id = e.patient_id
@@ -72,8 +71,6 @@ LEFT JOIN obs glucoseObs ON glucoseObs.encounter_id = e.encounter_id AND glucose
   AND glucoseObs.concept_id = (SELECT concept_id FROM concept WHERE uuid = '887AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
 LEFT JOIN obs medicationObs ON medicationObs.encounter_id = e.encounter_id AND medicationObs.voided = 0
   AND medicationObs.concept_id = (SELECT concept_id FROM concept WHERE uuid = 'acf6ed34-86d6-4a18-b7f5-69f0ad212aff')
-LEFT JOIN obs nextFollowObs ON nextFollowObs.encounter_id = e.encounter_id AND nextFollowObs.voided = 0
-  AND nextFollowObs.concept_id = (SELECT concept_id FROM concept WHERE uuid = '2eb60974-47c6-47d0-a07d-b403d548105f')
 WHERE e.voided = 0
   AND (:startDate IS NULL OR e.encounter_datetime >= :startDate)
   AND (:endDate IS NULL OR e.encounter_datetime < DATE_ADD(:endDate, INTERVAL 1 DAY))
