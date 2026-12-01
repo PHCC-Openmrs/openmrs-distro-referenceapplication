@@ -11,7 +11,7 @@ import { useSortableRows } from '../reports-shell/use-sortable-rows';
 import pageStyles from '../reports-shell/reports-page.scss';
 import { getTodayDateString, clampToToday } from '../reports-shell/date-utils';
 import { useHealthPromotionReport, type HealthPromotionRow } from './health-promotion-report.resource';
-import { matchesSearchTerm } from '../reports-shell/search-utils';
+import { searchAndRankRows } from '../reports-shell/search-utils';
 import { useDefaultReportDateRange } from '../reports-shell/use-default-report-date-range';
 
 const SEARCHABLE_FIELDS: Array<keyof HealthPromotionRow> = [
@@ -47,20 +47,17 @@ export default function HealthPromotionReport() {
     locationUuid || undefined,
   );
 
-  const searchedRows = useMemo(() => {
-    if (!searchTerm.trim()) {
-      return rows;
-    }
-    return rows.filter((row) =>
-      matchesSearchTerm(
-        [
-          [row.givenName, row.middleName, row.familyName].filter(Boolean).join(' '),
-          ...SEARCHABLE_FIELDS.map((field) => row[field] as string | null),
-        ],
+  // Best name matches first while searching; ties keep the newest-first order.
+  const searchedRows = useMemo(
+    () =>
+      searchAndRankRows(
+        rows,
         searchTerm,
+        (row) => [row.givenName, row.middleName, row.familyName].filter(Boolean).join(' '),
+        (row) => SEARCHABLE_FIELDS.map((field) => row[field] as string | null),
       ),
-    );
-  }, [rows, searchTerm]);
+    [rows, searchTerm],
+  );
 
   const sortAccessors = useMemo(
     () => ({
@@ -85,6 +82,8 @@ export default function HealthPromotionReport() {
     searchedRows,
     sortAccessors,
     'encounterDatetime',
+    'desc',
+    searchTerm.trim().length > 0,
   );
 
   const kpiItems = useMemo(
