@@ -228,7 +228,13 @@ ARG CACHE_BUST
 # nothing, and every esm-styleguide component (left nav, page header, date
 # picker) renders unstyled. Installing it at the top level makes npm hoist
 # 7.1.8, which satisfies postcss-modules-scope's ^7.0.0 range.
-RUN npm install --no-save --legacy-peer-deps openmrs@${APP_SHELL_VERSION:-next} postcss-selector-parser@7.1.8 && \
+#
+# @carbon/react is pinned for the same reason: 1.122.0 (published 2026-12-02)
+# shipped without the files in its icons/ folder, so esm-styleguide's
+# imports from "@carbon/react/icons" fail and `openmrs build` stops. 1.121.0
+# satisfies esm-styleguide's ^1.92.1 range. Remove the pin once Carbon
+# publishes a fixed version.
+RUN npm install --no-save --legacy-peer-deps openmrs@${APP_SHELL_VERSION:-next} postcss-selector-parser@7.1.8 @carbon/react@1.121.0 && \
     STYLEGUIDE_DIR=$(find node_modules -type d -path '*@openmrs/esm-styleguide' | head -n1) && \
     echo "Found esm-styleguide at: ${STYLEGUIDE_DIR}" && \
     test -n "${STYLEGUIDE_DIR}" && \
