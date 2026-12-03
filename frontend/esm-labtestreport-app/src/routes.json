@@ -35,6 +35,13 @@
       "component": "reportsOverviewLink"
     },
     {
+      "name": "page-access-guard",
+      "slot": "top-nav-actions-slot",
+      "component": "pageAccessGuard",
+      "online": true,
+      "offline": true
+    },
+    {
       "name": "notifications-button",
       "slot": "notifications-menu-button-slot",
       "component": "notificationsButton",

@@ -4,6 +4,7 @@ import { ClickableTile, Grid, Column, InlineLoading, Tag } from '@carbon/react';
 import { ArrowRight, WarningAltFilled, CheckmarkFilled } from '@carbon/react/icons';
 import { navigate, useSession } from '@openmrs/esm-framework';
 import { useCmamSummaryReport } from '../cmam-summary/cmam-summary.resource';
+import { canOpenReport, getReportAccess, type ReportAccessRule } from '../report-access/report-access';
 import pageStyles from '../reports-shell/reports-page.scss';
 import styles from './reports-home.scss';
 
@@ -14,15 +15,14 @@ interface ReportTile {
   route: string;
   alertCount?: number;
   alertLoading?: boolean;
-  /** When set, a user holding just this privilege (without full programmatic access) still sees the tile. */
-  privilege?: string;
+  /** Who may open this report; defaults to its category's rule. */
+  access?: ReportAccessRule;
 }
-
-const HEALTH_PROMOTION_PRIVILEGE = 'App: reports.healthPromotion';
 
 interface ReportCategory {
   key: string;
   label: string;
+  access: ReportAccessRule;
   tiles: Array<ReportTile>;
 }
 
@@ -35,16 +35,7 @@ interface ReportCategory {
 export default function ReportsHome() {
   const { t } = useTranslation();
   const session = useSession();
-  const isSuperUser = session?.user?.roles?.some(
-    (role) => role.display === 'System Developer' || role.display === 'Application: Has Super User Privileges',
-  );
-  const hasPrivilege = (name: string) => session?.user?.privileges?.some((p) => p.display === name);
-  const hasProgrammaticReportsAccess = isSuperUser || hasPrivilege('App: reports.programmatic');
-  const hasStockReportsAccess =
-    isSuperUser ||
-    session?.user?.privileges?.some(
-      (p) => p.display === 'App: stockmanagement.dashboard' || p.display === 'App: reports.stockManagement',
-    );
+  const access = getReportAccess(session?.user);
 
   const { rows: cmamAlertRows, isLoading: cmamAlertLoading } = useCmamSummaryReport('under5');
   const cmamAlertCount = useMemo(
@@ -67,6 +58,7 @@ export default function ReportsHome() {
   const categories: Array<ReportCategory> = [
     {
       key: 'clinical',
+      access: 'programmatic',
       label: t('clinicalReports', 'Clinical Reports'),
       tiles: [
         {
@@ -106,6 +98,7 @@ export default function ReportsHome() {
     },
     {
       key: 'patient-activity',
+      access: 'programmatic',
       label: t('patientActivityReports', 'Patient Activity Reports'),
       tiles: [
         {
@@ -161,7 +154,7 @@ export default function ReportsHome() {
             'Every Health Promotion Session Form submission with the participant, session and CHW details recorded on the form. Click a row to open that patient\'s chart.',
           ),
           route: 'health-promotion-report',
-          privilege: HEALTH_PROMOTION_PRIVILEGE,
+          access: 'healthPromotion',
         },
         {
           key: 'monthly-health-promotion-report',
@@ -171,12 +164,13 @@ export default function ReportsHome() {
             'Health Promotion sessions by session type and subject, age group and gender, with drill-down to the patients behind each count.',
           ),
           route: 'monthly-health-promotion-report',
-          privilege: HEALTH_PROMOTION_PRIVILEGE,
+          access: 'healthPromotion',
         },
       ],
     },
     {
       key: 'nutrition',
+      access: 'programmatic',
       label: t('nutritionReports', 'Nutrition Reports'),
       tiles: [
         {
@@ -223,6 +217,7 @@ export default function ReportsHome() {
     },
     {
       key: 'stock',
+      access: 'stock',
       label: t('stockReports', 'Stock Reports'),
       tiles: [
         {
@@ -239,18 +234,10 @@ export default function ReportsHome() {
   ];
 
   const visibleCategories = categories
-    .map((category) => {
-      if (category.key === 'stock') {
-        return hasStockReportsAccess ? category : { ...category, tiles: [] };
-      }
-      if (hasProgrammaticReportsAccess) {
-        return category;
-      }
-      return {
-        ...category,
-        tiles: category.tiles.filter((tile) => tile.privilege && hasPrivilege(tile.privilege)),
-      };
-    })
+    .map((category) => ({
+      ...category,
+      tiles: category.tiles.filter((tile) => canOpenReport(tile.access ?? category.access, access)),
+    }))
     .filter((category) => category.tiles.length > 0);
 
   return (
