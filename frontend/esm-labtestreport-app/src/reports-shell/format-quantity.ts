@@ -3,13 +3,17 @@
 // the bulk/procurement pack first and the dispensing figure in brackets gives both readings at
 // once - "92 Box (2,760 Tablet)" - without changing what the number means.
 
-/** At most two decimals, trailing zeros trimmed, with thousands separators: 2760 -> "2,760". */
+/**
+ * At most three decimals, trailing zeros trimmed, with thousands separators: 2760 -> "2,760".
+ * Three to match the stock management screens, whose plain toLocaleString() defaults to three -
+ * 59,500 Tablet at 30 to a Box reads "1,983.333 Box" there, and must read the same here.
+ */
 function formatNumber(value: number): string {
   // Round before formatting: dividing a dispensing quantity by a pack factor routinely lands on
   // 18.199999999999996, and toLocaleString's own maximumFractionDigits would render that as
   // "18.2" while a raw String() elsewhere would not - so normalise the value itself.
-  const rounded = Math.round(value * 100) / 100;
-  return rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const rounded = Math.round(value * 1000) / 1000;
+  return rounded.toLocaleString(undefined, { maximumFractionDigits: 3 });
 }
 
 /**
