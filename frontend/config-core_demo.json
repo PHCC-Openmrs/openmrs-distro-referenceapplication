@@ -360,6 +360,7 @@
     }
   },
   "@openmrs/esm-laboratory-app": {
+    "restrictToSessionLocation": true,
     "labTableColumns": ["name", "patientId", "urgency", "diagnoses", "age", "sex", "totalOrders", "action"],
     "extensionSlots": {
       "tests-ordered-actions-slot": {
