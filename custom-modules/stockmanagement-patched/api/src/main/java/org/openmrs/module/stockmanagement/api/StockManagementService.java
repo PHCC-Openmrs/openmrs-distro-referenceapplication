@@ -353,6 +353,14 @@ public interface StockManagementService extends OpenmrsService {
 	@Transactional(readOnly = true)
 	@Authorized(Privileges.APP_STOCKMANAGEMENT_STOCKITEMS)
 	StockDashboardSummary getStockDashboardSummary(Location location);
+	
+	/**
+	 * One page of the Dispensing prescriptions table, one row per drug order (see
+	 * {@link org.openmrs.module.stockmanagement.api.dao.DispensingBoardQuery#COLUMNS}), in one SQL statement.
+	 */
+	@Transactional(readOnly = true)
+	@Authorized(value = { PrivilegeConstants.GET_ENCOUNTERS, PrivilegeConstants.GET_ORDERS, PrivilegeConstants.GET_PATIENTS }, requireAll = true)
+	List<Object[]> getDispensingBoardRows(DispensingBoardSearch search);
 
 	/**
 	 * The quantity on hand of every stock item at a location, in one query: per item the same quantity, unit
