@@ -20,12 +20,23 @@ public class HibernateNotificationDAO implements NotificationDAO {
 		this.sessionFactory = sessionFactory;
 	}
 
+	/**
+	 * Every caller passes a whole marker ("[n:TYPE:key]") or its start ("[n:TYPE:key:"), so a prefix
+	 * match on notif_key (the marker MariaDB extracts from text, see liquibase.xml) is an index seek.
+	 * LIKE wildcards are escaped: an unescaped "_" (as in STOCK_CHANGE) would end the index range early.
+	 */
 	@Override
 	@SuppressWarnings("unchecked")
 	public List<Alert> getAlertsContaining(String marker) throws DAOException {
+		// {a.*} expands to the columns core's Alert mapping knows, so notif_key is never read
 		return sessionFactory.getCurrentSession()
-		        .createQuery("from Alert a where a.text like :marker order by a.alertId desc")
-		        .setParameter("marker", "%" + marker + "%").list();
+		        .createSQLQuery("select {a.*} from notification_alert a where a.notif_key like :marker"
+		                + " order by a.alert_id desc")
+		        .addEntity("a", Alert.class).setParameter("marker", escapeLike(marker) + "%").list();
+	}
+
+	private static String escapeLike(String value) {
+		return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 	}
 
 	@Override
