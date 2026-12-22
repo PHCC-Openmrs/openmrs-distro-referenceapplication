@@ -15,8 +15,9 @@ import org.openmrs.notification.Alert;
 public interface NotificationDAO {
 
 	/**
-	 * @param marker text embedded in an alert's text
-	 * @return every alert (read, unread or expired) whose text contains the marker, newest first
+	 * @param marker an alert's whole marker ("[n:TYPE:key]", or legacy "[order:uuid]") or its start
+	 *            ("[n:TYPE:key-prefix")
+	 * @return every alert (read, unread or expired) whose marker starts with it, newest first
 	 */
 	List<Alert> getAlertsContaining(String marker) throws DAOException;
 

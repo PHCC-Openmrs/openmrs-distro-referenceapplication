@@ -67,4 +67,23 @@
             <column name="date_started"/>
         </createIndex>
     </changeSet>
+
+    <!-- The notification bell keys each alert by a marker in its text ("[n:TYPE:key]", or the legacy
+         "[order:uuid]"), and every event looked it up with text LIKE '%marker%': a full table scan per
+         event. MariaDB extracts the marker into this column on every insert/update of text (Hibernate
+         never writes it, as core's Alert mapping doesn't know it), so HibernateNotificationDAO can find
+         an alert by an indexed seek. Not unique, so existing data can never block it. -->
+    <changeSet id="labtestreport-notification-alert-notif-key-20261221" author="labtestreport">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="notification_alert" columnName="notif_key"/>
+            </not>
+        </preConditions>
+        <sql>
+            ALTER TABLE notification_alert
+                ADD COLUMN notif_key VARCHAR(512)
+                    AS (NULLIF(REGEXP_SUBSTR(text, '\\[(n|order):[^]]*\\]'), '')) PERSISTENT,
+                ADD INDEX labtestreport_notification_alert_notif_key_idx (notif_key)
+        </sql>
+    </changeSet>
 </databaseChangeLog>
