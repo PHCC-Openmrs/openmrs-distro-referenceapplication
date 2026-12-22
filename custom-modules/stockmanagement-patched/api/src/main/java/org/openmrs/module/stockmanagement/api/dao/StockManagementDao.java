@@ -5717,4 +5717,9 @@ public class StockManagementDao extends DaoBase {
 		query.setParameter("id", stockOperationId);
 		return ((Number) query.uniqueResult()).longValue() > 0;
 	}
+	
+	/** One page of the Dispensing prescriptions table, in one SQL statement: see {@link DispensingBoardQuery}. */
+	public List<Object[]> getDispensingBoardRows(DispensingBoardSearch search) {
+		return DispensingBoardQuery.run(getSession(), search);
+	}
 }

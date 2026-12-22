@@ -2719,6 +2719,11 @@ public class StockManagementServiceImpl extends BaseOpenmrsService implements St
         return postProcessInventoryResult(filter, result);
     }
 
+    @Override
+    public List<Object[]> getDispensingBoardRows(DispensingBoardSearch search) {
+        return dao.getDispensingBoardRows(search);
+    }
+
     public StockDashboardSummary getStockDashboardSummary(Location location) {
         StockDashboardSummary summary = new StockDashboardSummary();
         if (location == null) {
