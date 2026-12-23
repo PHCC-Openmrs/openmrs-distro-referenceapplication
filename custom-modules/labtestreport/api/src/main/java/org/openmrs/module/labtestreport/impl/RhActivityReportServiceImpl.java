@@ -4,10 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.openmrs.api.impl.BaseOpenmrsService;
 import org.openmrs.module.labtestreport.PatientRow;
@@ -94,18 +92,19 @@ public class RhActivityReportServiceImpl extends BaseOpenmrsService implements R
 	@Override
 	public List<PatientRow> getPatientsForCell(String indicatorKey, String gender, String ageGroup, Date startDate,
 	        Date endDate, String locationUuid) {
-		Set<Integer> patientIds = new LinkedHashSet<>();
+		// Events per patient: the report counts every event, the list shows each patient once.
+		Map<Integer, Long> eventsByPatient = new LinkedHashMap<>();
 		for (Object[] event : dao.getEvents(startDate, endDate, locationUuid)) {
 			if (indicatorKey.equals(event[0]) && (ageGroup == null || ageGroup.equals(event[2]))
 			        && (gender == null || gender.equals(event[3]))) {
-				patientIds.add(((Number) event[1]).intValue());
+				eventsByPatient.merge(((Number) event[1]).intValue(), 1L, Long::sum);
 			}
 		}
 		List<PatientRow> rows = new ArrayList<>();
-		if (patientIds.isEmpty()) {
+		if (eventsByPatient.isEmpty()) {
 			return rows;
 		}
-		for (Object[] r : dao.getPatients(patientIds)) {
+		for (Object[] r : dao.getPatients(eventsByPatient.keySet())) {
 			PatientRow row = new PatientRow();
 			row.setPatientId(((Number) r[0]).intValue());
 			row.setPatientUuid((String) r[1]);
@@ -118,6 +117,7 @@ public class RhActivityReportServiceImpl extends BaseOpenmrsService implements R
 			if (r.length > 8) {
 				row.setMiddleName((String) r[8]);
 			}
+			row.setRecordCount(eventsByPatient.get(row.getPatientId()));
 			rows.add(row);
 		}
 		return rows;

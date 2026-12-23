@@ -35,6 +35,8 @@ export interface PatientRow {
   sex: string;
   nationalId: string;
   phoneNumber: string;
+  /** How many times the patient is counted in the clicked number. */
+  recordCount: number;
 }
 
 export interface DiseaseDrilldownParams {

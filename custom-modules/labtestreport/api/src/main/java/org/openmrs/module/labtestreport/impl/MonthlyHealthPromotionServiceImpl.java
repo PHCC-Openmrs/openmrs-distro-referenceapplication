@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -109,7 +108,7 @@ public class MonthlyHealthPromotionServiceImpl extends BaseOpenmrsService implem
 	 * The Grand Total is the sum of the category/subject rows above it -- Individual and Group sessions, or just
 	 * the selected session type -- so the rows always add up to it. Follow up cases are a subset of those
 	 * sessions, so they are not added on top. A patient who appears in several rows is therefore counted once in
-	 * each, though the drill-down lists every patient only once.
+	 * each, though the drill-down lists every patient only once, with that count.
 	 */
 	private MonthlyHealthPromotionRow grandTotalRow(List<MonthlyHealthPromotionRow> rows, String onlyTypeKey) {
 		MonthlyHealthPromotionRow grand = new MonthlyHealthPromotionRow();
@@ -158,18 +157,21 @@ public class MonthlyHealthPromotionServiceImpl extends BaseOpenmrsService implem
 	@Override
 	public List<PatientRow> getPatientsForCell(String sessionTypeKey, String category, String subject, String gender,
 	        String ageGroup, Date startDate, Date endDate, String locationUuid) {
-		Set<Integer> patientIds = new LinkedHashSet<>();
+		// The report rows (session type, category and subject) each patient appears in. A row counts a patient
+		// once however many sessions they attended, and the Grand Total adds the rows up.
+		Map<Integer, Set<String>> reportRowsByPatient = new LinkedHashMap<>();
 		for (Session session : loadSessions(startDate, endDate, locationUuid)) {
 			if (matches(session, sessionTypeKey, category, subject) && (ageGroup == null || ageGroup.equals(session.ageGroup))
 			        && (gender == null || gender.equals(session.gender))) {
-				patientIds.add(session.patientId);
+				reportRowsByPatient.computeIfAbsent(session.patientId, k -> new HashSet<>())
+				        .add(reportRowKey(session, sessionTypeKey));
 			}
 		}
 		List<PatientRow> rows = new ArrayList<>();
-		if (patientIds.isEmpty()) {
+		if (reportRowsByPatient.isEmpty()) {
 			return rows;
 		}
-		for (Object[] r : dao.getPatients(patientIds)) {
+		for (Object[] r : dao.getPatients(reportRowsByPatient.keySet())) {
 			PatientRow row = new PatientRow();
 			row.setPatientId(((Number) r[0]).intValue());
 			row.setPatientUuid((String) r[1]);
@@ -182,9 +184,16 @@ public class MonthlyHealthPromotionServiceImpl extends BaseOpenmrsService implem
 			if (r.length > 8) {
 				row.setMiddleName((String) r[8]);
 			}
+			row.setRecordCount(reportRowsByPatient.get(row.getPatientId()).size());
 			rows.add(row);
 		}
 		return rows;
+	}
+
+	/** Identifies the category/subject row a session falls in, under the session type(s) being listed. */
+	private static String reportRowKey(Session session, String sessionTypeKey) {
+		return (ALL.equals(sessionTypeKey) ? session.typeKey : sessionTypeKey) + "\u0000"
+		        + session.category.toLowerCase(Locale.ROOT) + "\u0000" + session.subject.toLowerCase(Locale.ROOT);
 	}
 
 	private MonthlyHealthPromotionRow buildRow(List<Session> sessions, String typeKey, String typeLabel,

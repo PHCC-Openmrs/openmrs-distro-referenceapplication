@@ -12,13 +12,14 @@ import {
   SelectItem,
 } from '@carbon/react';
 import { ChevronDown, ChevronRight } from '@carbon/react/icons';
-import { navigate, useLocations } from '@openmrs/esm-framework';
+import { useLocations } from '@openmrs/esm-framework';
 import BackToReportsLink from '../reports-shell/back-to-reports-link.component';
 import SimpleBarChart from '../reports-shell/simple-bar-chart.component';
 import KpiTiles from '../reports-shell/kpi-tiles.component';
 import MonthCompareControls from '../reports-shell/month-compare-controls.component';
 import ComparisonSummaryTable from '../reports-shell/comparison-summary-table.component';
 import ExportButtons from '../reports-shell/export-buttons.component';
+import PatientDrilldownList from '../reports-shell/patient-drilldown-list.component';
 import LocationFilter from '../reports-shell/location-filter.component';
 import { buildKpiExportSheet, buildComparisonExportSheet, type ExportSheet } from '../reports-shell/export-utils';
 import { useMonthComparison } from '../reports-shell/month-compare';
@@ -579,42 +580,7 @@ export default function DiseaseSummaryReport() {
           passiveModal
           onRequestClose={() => setSelection(null)}
         >
-          {patientsLoading && <InlineLoading description={t('loadingPatients', 'Loading patients...')} />}
-          {!patientsLoading && patients.length === 0 && (
-            <p>{t('noPatientsForSelection', 'No patients found for this selection.')}</p>
-          )}
-          {!patientsLoading && patients.length > 0 && (
-            <div className={pageStyles.tableContainer}>
-              <table className={pageStyles.dataTable}>
-                <thead>
-                  <tr>
-                    <th className="left">{t('name', 'Name')}</th>
-                    <th className="left">{t('identifier', 'Identifier')}</th>
-                    <th className="left">{t('sex', 'Sex')}</th>
-                    <th className="left">{t('nationalId', 'National ID')}</th>
-                    <th className="left">{t('phoneNumber', 'Phone Number')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.map((patient) => (
-                    <tr
-                      key={patient.patientId}
-                      className={pageStyles.clickableRow}
-                      onClick={() => navigate({ to: `\${openmrsSpaBase}/patient/${patient.patientUuid}/chart/visits` })}
-                    >
-                      <td className="left">
-                        {[patient.givenName, patient.middleName, patient.familyName].filter(Boolean).join(' ')}
-                      </td>
-                      <td className="left">{patient.identifier}</td>
-                      <td className="left">{patient.sex}</td>
-                      <td className="left">{patient.nationalId}</td>
-                      <td className="left">{patient.phoneNumber}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <PatientDrilldownList patients={patients} isLoading={patientsLoading} />
         </Modal>
       )}
     </div>

@@ -5,7 +5,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -154,18 +153,23 @@ public class DiseaseSummaryServiceImpl extends BaseOpenmrsService implements Dis
 	        Date endDate, String locationUuid, String programUuid) {
 		Set<String> rowKeys = new HashSet<>();
 		collectDiagnosisRowKeys(rowKey, rowKeys);
-		Set<Integer> patientIds = new LinkedHashSet<>();
+		// Cases per patient: the report counts every case, the list shows each patient once.
+		Map<Integer, Long> casesByPatient = new LinkedHashMap<>();
 		for (ActivityEvent event : getActivityEvents(getActivityMapping(), startDate, endDate, locationUuid,
 		    programUuid)) {
 			if (rowKeys.contains(event.rowKey) && (ageGroup == null || ageGroup.equals(event.ageGroup))
 			        && (gender == null || gender.equals(event.gender))) {
-				patientIds.add(event.patientId);
+				casesByPatient.merge(event.patientId, 1L, Long::sum);
 			}
 		}
-		if (patientIds.isEmpty()) {
+		if (casesByPatient.isEmpty()) {
 			return new ArrayList<>();
 		}
-		return toPatientRows(dao.getPatients(patientIds));
+		List<PatientRow> rows = toPatientRows(dao.getPatients(casesByPatient.keySet()));
+		for (PatientRow row : rows) {
+			row.setRecordCount(casesByPatient.get(row.getPatientId()));
+		}
+		return rows;
 	}
 
 	/** Expands a subtotal/total row key into the diagnosis rows it ultimately adds up. */
@@ -261,6 +265,10 @@ public class DiseaseSummaryServiceImpl extends BaseOpenmrsService implements Dis
 			row.setPhoneNumber((String) r[7]);
 			if (r.length > 8) {
 				row.setMiddleName((String) r[8]);
+			}
+			// The cell queries count each patient's records; plain patient lookups don't.
+			if (r.length > 9) {
+				row.setRecordCount(toLong(r[9]));
 			}
 			rows.add(row);
 		}
