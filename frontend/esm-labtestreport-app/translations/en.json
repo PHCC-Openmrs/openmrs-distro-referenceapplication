@@ -582,5 +582,9 @@
   "individualSessions": "Individual Sessions",
   "groupSessions": "Group Sessions",
   "followUpCases": "Follow up cases",
-  "monthlyHealthPromotionDistinctPatientsNote": "{{patientCount}} patients. A patient who attended more than one session type or subject is counted once in this list, but once per row in the number you clicked ({{expected}})."
+  "drilldownPatientCount_one": "{{count}} patient",
+  "drilldownPatientCount_other": "{{count}} patients",
+  "drilldownRecordCount_one": "{{count}} record",
+  "drilldownRecordCount_other": "{{count}} records",
+  "records": "Records"
 }

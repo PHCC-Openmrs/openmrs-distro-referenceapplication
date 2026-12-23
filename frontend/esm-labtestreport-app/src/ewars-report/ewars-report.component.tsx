@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, InlineLoading, Modal } from '@carbon/react';
-import { navigate, openmrsFetch } from '@openmrs/esm-framework';
+import { openmrsFetch } from '@openmrs/esm-framework';
 import useSWR from 'swr';
 import BackToReportsLink from '../reports-shell/back-to-reports-link.component';
 import ExportButtons from '../reports-shell/export-buttons.component';
+import PatientDrilldownList from '../reports-shell/patient-drilldown-list.component';
 import LocationFilter from '../reports-shell/location-filter.component';
 import type { ExportSheet } from '../reports-shell/export-utils';
 import pageStyles from '../reports-shell/reports-page.scss';
@@ -228,42 +229,7 @@ export default function EwarsReport() {
           passiveModal
           onRequestClose={() => setSelection(null)}
         >
-          {patientsLoading && <InlineLoading description={t('loadingPatients', 'Loading patients...')} />}
-          {!patientsLoading && patients.length === 0 && (
-            <p>{t('noPatientsForSelection', 'No patients found for this selection.')}</p>
-          )}
-          {!patientsLoading && patients.length > 0 && (
-            <div className={pageStyles.tableContainer}>
-              <table className={pageStyles.dataTable}>
-                <thead>
-                  <tr>
-                    <th className="left">{t('name', 'Name')}</th>
-                    <th className="left">{t('identifier', 'Identifier')}</th>
-                    <th className="left">{t('sex', 'Sex')}</th>
-                    <th className="left">{t('nationalId', 'National ID')}</th>
-                    <th className="left">{t('phoneNumber', 'Phone Number')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.map((patient) => (
-                    <tr
-                      key={patient.patientId}
-                      className={pageStyles.clickableRow}
-                      onClick={() => navigate({ to: `\${openmrsSpaBase}/patient/${patient.patientUuid}/chart/visits` })}
-                    >
-                      <td className="left">
-                        {[patient.givenName, patient.middleName, patient.familyName].filter(Boolean).join(' ')}
-                      </td>
-                      <td className="left">{patient.identifier}</td>
-                      <td className="left">{patient.sex}</td>
-                      <td className="left">{patient.nationalId}</td>
-                      <td className="left">{patient.phoneNumber}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <PatientDrilldownList patients={patients} isLoading={patientsLoading} />
         </Modal>
       )}
     </div>

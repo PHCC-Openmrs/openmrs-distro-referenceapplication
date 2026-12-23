@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, InlineLoading, Modal } from '@carbon/react';
-import { navigate, openmrsFetch } from '@openmrs/esm-framework';
+import { openmrsFetch } from '@openmrs/esm-framework';
 import useSWR from 'swr';
 import BackToReportsLink from '../reports-shell/back-to-reports-link.component';
 import ExportButtons from '../reports-shell/export-buttons.component';
+import PatientDrilldownList from '../reports-shell/patient-drilldown-list.component';
 import LocationFilter from '../reports-shell/location-filter.component';
 import type { ExportSheet } from '../reports-shell/export-utils';
 import pageStyles from '../reports-shell/reports-page.scss';
@@ -83,8 +84,6 @@ interface Selection {
   ageGroup?: string;
   gender?: string;
   cellLabel?: string;
-  // The number that was clicked, to tell when the list is shorter (the Grand Total counts a patient once per row).
-  expectedCount?: number;
   startDate?: string;
   endDate?: string;
   locationUuid?: string;
@@ -143,13 +142,8 @@ export default function MonthlyHealthPromotionReport() {
   const grandTotalRow = useMemo(() => rows.find((row) => row.sessionTypeKey === GRAND_TOTAL_KEY), [rows]);
   const bodyRows = useMemo(() => rows.filter((row) => row.sessionTypeKey !== GRAND_TOTAL_KEY), [rows]);
 
-  const openDrilldown = (
-    row: MonthlyHealthPromotionRow,
-    value: number,
-    column?: (typeof AGE_GENDER_COLUMNS)[number],
-  ) =>
+  const openDrilldown = (row: MonthlyHealthPromotionRow, column?: (typeof AGE_GENDER_COLUMNS)[number]) =>
     setSelection({
-      expectedCount: value,
       // The Grand Total covers whichever session type the filter leaves, or all of them.
       sessionTypeKey:
         row.sessionTypeKey === GRAND_TOTAL_KEY ? appliedSessionType || GRAND_TOTAL_KEY : row.sessionTypeKey,
@@ -169,7 +163,7 @@ export default function MonthlyHealthPromotionReport() {
 
   const countCell = (row: MonthlyHealthPromotionRow, value: number, column?: (typeof AGE_GENDER_COLUMNS)[number]) =>
     value > 0 ? (
-      <button className={pageStyles.linkCell} onClick={() => openDrilldown(row, value, column)}>
+      <button className={pageStyles.linkCell} onClick={() => openDrilldown(row, column)}>
         {value}
       </button>
     ) : (
@@ -365,51 +359,7 @@ export default function MonthlyHealthPromotionReport() {
           passiveModal
           onRequestClose={() => setSelection(null)}
         >
-          {patientsLoading && <InlineLoading description={t('loadingPatients', 'Loading patients...')} />}
-          {!patientsLoading && patients.length === 0 && (
-            <p>{t('noPatientsForSelection', 'No patients found for this selection.')}</p>
-          )}
-          {!patientsLoading && patients.length > 0 && selection.expectedCount !== patients.length && (
-            <p>
-              {t(
-                'monthlyHealthPromotionDistinctPatientsNote',
-                '{{patientCount}} patients. A patient who attended more than one session type or subject is counted once in this list, but once per row in the number you clicked ({{expected}}).',
-                { patientCount: patients.length, expected: selection.expectedCount },
-              )}
-            </p>
-          )}
-          {!patientsLoading && patients.length > 0 && (
-            <div className={pageStyles.tableContainer}>
-              <table className={pageStyles.dataTable}>
-                <thead>
-                  <tr>
-                    <th className="left">{t('name', 'Name')}</th>
-                    <th className="left">{t('identifier', 'Identifier')}</th>
-                    <th className="left">{t('sex', 'Sex')}</th>
-                    <th className="left">{t('nationalId', 'National ID')}</th>
-                    <th className="left">{t('phoneNumber', 'Phone Number')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.map((patient) => (
-                    <tr
-                      key={patient.patientId}
-                      className={pageStyles.clickableRow}
-                      onClick={() => navigate({ to: `\${openmrsSpaBase}/patient/${patient.patientUuid}/chart/visits` })}
-                    >
-                      <td className="left">
-                        {[patient.givenName, patient.middleName, patient.familyName].filter(Boolean).join(' ')}
-                      </td>
-                      <td className="left">{patient.identifier}</td>
-                      <td className="left">{patient.sex}</td>
-                      <td className="left">{patient.nationalId}</td>
-                      <td className="left">{patient.phoneNumber}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <PatientDrilldownList patients={patients} isLoading={patientsLoading} />
         </Modal>
       )}
     </div>

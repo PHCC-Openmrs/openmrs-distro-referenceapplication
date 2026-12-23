@@ -23,6 +23,9 @@ public class PatientRow {
 
 	private String phoneNumber;
 
+	/** How many times this patient is counted in the clicked number, so the list adds up to it. */
+	private long recordCount = 1;
+
 	public Integer getPatientId() {
 		return patientId;
 	}
@@ -93,5 +96,13 @@ public class PatientRow {
 
 	public void setPhoneNumber(String phoneNumber) {
 		this.phoneNumber = phoneNumber;
+	}
+
+	public long getRecordCount() {
+		return recordCount;
+	}
+
+	public void setRecordCount(long recordCount) {
+		this.recordCount = recordCount;
 	}
 }

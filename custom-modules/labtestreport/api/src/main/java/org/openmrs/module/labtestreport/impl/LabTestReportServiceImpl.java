@@ -63,6 +63,7 @@ public class LabTestReportServiceImpl extends BaseOpenmrsService implements LabT
 			if (r.length > 8) {
 				row.setMiddleName((String) r[8]);
 			}
+			row.setRecordCount(toLong(r[9]));
 			rows.add(row);
 		}
 		return rows;
