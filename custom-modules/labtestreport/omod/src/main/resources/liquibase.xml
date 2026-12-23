@@ -70,10 +70,13 @@
 
     <!-- The notification bell keys each alert by a marker in its text ("[n:TYPE:key]", or the legacy
          "[order:uuid]"), and every event looked it up with text LIKE '%marker%': a full table scan per
-         event. MariaDB extracts the marker into this column on every insert/update of text (Hibernate
+         event. The database extracts the marker into this column on every insert/update of text (Hibernate
          never writes it, as core's Alert mapping doesn't know it), so HibernateNotificationDAO can find
-         an alert by an indexed seek. Not unique, so existing data can never block it. -->
+         an alert by an indexed seek. Not unique, so existing data can never block it. STORED, not
+         PERSISTENT: MySQL (prod) only accepts STORED, MariaDB accepts both. -->
     <changeSet id="labtestreport-notification-alert-notif-key-20261221" author="labtestreport">
+        <!-- Checksum of the first version (PERSISTENT, MariaDB-only), for databases that already ran it -->
+        <validCheckSum>9:332de464627c168392becf567e54b021</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <not>
                 <columnExists tableName="notification_alert" columnName="notif_key"/>
@@ -82,7 +85,7 @@
         <sql>
             ALTER TABLE notification_alert
                 ADD COLUMN notif_key VARCHAR(512)
-                    AS (NULLIF(REGEXP_SUBSTR(text, '\\[(n|order):[^]]*\\]'), '')) PERSISTENT,
+                    AS (NULLIF(REGEXP_SUBSTR(text, '\\[(n|order):[^]]*\\]'), '')) STORED,
                 ADD INDEX labtestreport_notification_alert_notif_key_idx (notif_key)
         </sql>
     </changeSet>
