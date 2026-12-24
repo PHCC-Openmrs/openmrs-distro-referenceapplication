@@ -108,8 +108,8 @@ RUN corepack enable && \
     yarn pack --out /app/esm-stock-management-app-patched.tgz
 
 # Build @openmrs/esm-patient-registration-app, @openmrs/esm-patient-list-management-app,
-# @openmrs/esm-service-queues-app, @openmrs/esm-appointments-app AND
-# @openmrs/esm-bed-management-app from our fork instead of the published "next"
+# @openmrs/esm-service-queues-app, @openmrs/esm-appointments-app,
+# @openmrs/esm-bed-management-app AND @openmrs/esm-patient-search-app from our fork instead of the published "next"
 # package, so fixes to any of them ship as soon as they land on main.
 COPY --from=patient-management-source /repo openmrs-esm-patient-management
 RUN corepack enable && \
@@ -120,15 +120,18 @@ RUN corepack enable && \
     yarn workspace @openmrs/esm-service-queues-app run build && \
     yarn workspace @openmrs/esm-appointments-app run build && \
     yarn workspace @openmrs/esm-bed-management-app run build && \
+    yarn workspace @openmrs/esm-patient-search-app run build && \
     (cd packages/esm-patient-registration-app && npm pack --pack-destination /app) && \
     (cd packages/esm-patient-list-management-app && npm pack --pack-destination /app) && \
     (cd packages/esm-service-queues-app && npm pack --pack-destination /app) && \
     (cd packages/esm-appointments-app && npm pack --pack-destination /app) && \
-    (cd packages/esm-bed-management-app && npm pack --pack-destination /app)
+    (cd packages/esm-bed-management-app && npm pack --pack-destination /app) && \
+    (cd packages/esm-patient-search-app && npm pack --pack-destination /app)
 
 # Build @openmrs/esm-patient-chart-app, @openmrs/esm-patient-programs-app,
 # @openmrs/esm-patient-medications-app, @openmrs/esm-patient-orders-app,
-# @openmrs/esm-patient-conditions-app, AND @openmrs/esm-patient-tests-app
+# @openmrs/esm-patient-conditions-app, @openmrs/esm-patient-banner-app, AND
+# @openmrs/esm-patient-tests-app
 # from our fork instead of the published "next"
 # package. esm-patient-chart-app is just the dashboard-shell package -- it does NOT
 # depend on the others, so each widget package must be built and packed separately,
@@ -149,6 +152,7 @@ RUN corepack enable && \
     yarn workspace @openmrs/esm-patient-immunizations-app run build && \
     yarn workspace @openmrs/esm-patient-nursing-app run build && \
     yarn workspace @openmrs/esm-patient-tests-app run build && \
+    yarn workspace @openmrs/esm-patient-banner-app run build && \
     (cd packages/esm-patient-chart-app && npm pack --pack-destination /app) && \
     (cd packages/esm-patient-programs-app && npm pack --pack-destination /app) && \
     (cd packages/esm-patient-medications-app && npm pack --pack-destination /app) && \
@@ -159,7 +163,8 @@ RUN corepack enable && \
     (cd packages/esm-patient-notes-app && npm pack --pack-destination /app) && \
     (cd packages/esm-patient-immunizations-app && npm pack --pack-destination /app) && \
     (cd packages/esm-patient-nursing-app && npm pack --pack-destination /app) && \
-    (cd packages/esm-patient-tests-app && npm pack --pack-destination /app)
+    (cd packages/esm-patient-tests-app && npm pack --pack-destination /app) && \
+    (cd packages/esm-patient-banner-app && npm pack --pack-destination /app)
 
 # Build @openmrs/esm-dispensing-app from our fork instead of the published "next"
 # package, so the auto-complete-on-dispense and dispensed-quantity fixes ship.
@@ -260,6 +265,16 @@ RUN npm install --no-save --legacy-peer-deps openmrs@${APP_SHELL_VERSION:-next} 
     test -n "${ROUTES_DIR}" && \
     rm -rf "${ROUTES_DIR}/dist" && \
     cp -r openmrs-esm-core/packages/framework/esm-routes/dist "${ROUTES_DIR}/dist" && \
+    # The app shell bundles esm-dynamic-loading from its own package, so without
+    # this the published version is served and importmap.json is downloaded again
+    # for every extension that loads (30 times when the patient search opens).
+    DYNAMIC_LOADING_DIRS=$(find node_modules -type d -path '*@openmrs/esm-dynamic-loading') && \
+    test -n "${DYNAMIC_LOADING_DIRS}" && \
+    for DYNAMIC_LOADING_DIR in ${DYNAMIC_LOADING_DIRS}; do \
+      echo "Replacing esm-dynamic-loading at: ${DYNAMIC_LOADING_DIR}" && \
+      rm -rf "${DYNAMIC_LOADING_DIR}/dist" && \
+      cp -r openmrs-esm-core/packages/framework/esm-dynamic-loading/dist "${DYNAMIC_LOADING_DIR}/dist" || exit 1 ; \
+    done && \
     # The app shell imports the core translations straight from
     # @openmrs/esm-translations/translations/<locale>.json (esm-app-shell
     # src/locale.ts), so without this the published core translations are
